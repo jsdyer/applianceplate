@@ -1,7 +1,17 @@
-// Keep transformations separate from the DOM so they can be tested directly.
-export function cleanLines(text) {
-  if (typeof text !== 'string') throw new TypeError('Expected text');
-  const lines = text.split(/\r\n|\r|\n/).map(line => line.trim()).filter(Boolean);
-  const unique = [...new Set(lines)];
-  return { text: unique.join('\n'), count: unique.length, removed: lines.length - unique.length };
+export const fold=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
+export const litres=r=>Number(r.capacityFt3)*28.316846592;
+export function comparable(a,b,tolerance){
+  return a.type===b.type && litres(a)>0 && litres(b)>0 && Math.abs(litres(a)-litres(b))<=litres(a)*tolerance+1e-8;
+}
+export function matches(r,q){
+  const key=fold(q),model=fold(r.model);
+  if(!key || model.includes(key) || r.id===key || q.trim().split(/\s+/).every(w=>fold([r.brand,r.model,r.type,r.id].join(' ')).includes(fold(w))))return true;
+  // A pattern is only a possible match. The original suffix stays visible.
+  const pattern=r.model.toUpperCase().replace(/[^A-Z0-9*#]/g,'').replace(/[*#]+/g,'.*');
+  return key.length>=4 && /[*#]/.test(r.model) && new RegExp('^'+pattern+'$').test(key);
+}
+export function costs(a,b,cents,years,extra){
+  if(![a,b,cents,years,extra].every(Number.isFinite)||a<=0||b<=0||cents<0||!Number.isInteger(years)||years<1||years>40)throw Error('Check the price and years.');
+  const annual=(b-a)*cents/100;
+  return {annual,cross:annual===0?null:-extra/annual,series:Array.from({length:years+1},(_,i)=>extra+i*annual)};
 }

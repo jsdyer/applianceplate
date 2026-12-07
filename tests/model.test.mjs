@@ -1,21 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanLines } from '../web/model.mjs';
-test('trims, removes blanks and preserves first-seen order', () => {
-  assert.deepEqual(cleanLines('  Halifax\nLangley\nHalifax\n\nVancouver  '), {
-    text: 'Halifax\nLangley\nVancouver', count: 3, removed: 1,
-  });
+import {costs,matches,comparable} from '../web/model.mjs';
+test('separate purchase and recurring differences',()=>{
+ const c=costs(500,400,15,10,75);
+ assert.equal(c.cross,5);assert.equal(c.series[10],-75);
+ assert.equal(costs(500,400,0,1,-5).cross,null);
+ assert.throws(()=>costs(300,400,-1,4,0));
 });
-test('supports Windows and old Mac line endings', () => {
-  assert.equal(cleanLines('a\r\nb\ra').text, 'a\nb');
+test('new suffixes and like-for-like comparisons',()=>{
+ const r={id:'999',brand:'New',model:'TEST-400**',type:'Top Freezer',capacityFt3:'20'};
+ assert.ok(matches(r,'test400XY'));assert.ok(comparable(r,{...r,capacityFt3:22},.1));
+ assert.ok(!comparable(r,{...r,type:'Cooler'},.1));
 });
-test('empty text and whitespace produce an empty result', () => {
-  assert.deepEqual(cleanLines(' \n\t'), { text: '', count: 0, removed: 0 });
-});
-test('preserves case and Unicode', () => {
-  assert.equal(cleanLines('Québec\nquébec\n東京\nQuébec').text, 'Québec\nquébec\n東京');
-});
-test('treats markup as ordinary text', () => {
-  assert.equal(cleanLines('<script>alert(1)</script>\n<script>alert(1)</script>').text, '<script>alert(1)</script>');
-});
-test('rejects non-text input', () => { assert.throws(() => cleanLines(null), TypeError); });

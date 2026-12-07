@@ -1,16 +1,23 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "applianceplate",
+  "title": "Appliance Plate",
+  "description": "Compare Canadian refrigerator models by rated electricity use, capacity and running cost.",
+  "category": "money",
+  "tags": [
+    "Canada",
+    "ENERGY STAR",
+    "refrigerators",
+    "appliance model lookup",
+    "electricity cost",
+    "energy labels"
+  ],
+  "icon": "wallet",
+  "url": "/applianceplate/",
+  "source": "https://github.com/jsdyer/applianceplate",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "mode": "mixed",
+    "detail": "Appliance Plate reads Tariff Bench’s Canadian-market ENERGY STAR refrigeration catalogue and compares published ratings at a price you choose. A small dated sample is available if the catalogue cannot load."
   }
 }
