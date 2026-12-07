@@ -1,109 +1,349 @@
-const $=id=>document.getElementById(id);
-function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
-function link(title,href){const a=el('a',title);a.href=href;return a;}
-function svg(parent,tag,attrs,text){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;parent.append(n);return n;}
-async function read(path){const r=await fetch(path,{credentials:'omit',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('Unavailable');return r.json();}
-import {fold,litres,comparable,matches,costs} from './model.mjs';
-let rows,cfg,current,byId;
-const money=n=>n.toLocaleString('en-CA',{style:'currency',currency:'CAD'});
-const name=r=>r.brand+' '+r.model;
-const selected=k=>byId.get($(k).value);
-const summary=n=>Math.abs(n)<.005?'Both cost the same':(n>0?'A':'B')+' costs '+money(Math.abs(n))+' less';
-function options(k,wanted){
-  const q=$('q'+k).value,a=selected('a');
-  const list=rows.filter(r=>matches(r,q)&&(k==='a'||!$('similar').checked||(a&&r.id!==a.id&&comparable(a,r,cfg.tolerance))));
-  const best=list.find(r=>r.id===q.trim()||fold(r.model)===fold(q));
-  const chosen=list.find(r=>r.id===wanted)||best||list[0];
-  const shown=list.slice(0,160);
-  if(chosen&&!shown.includes(chosen))shown.unshift(chosen);
-  $(k).replaceChildren(...shown.map(r=>new Option(name(r)+' · '+r.capacityFt3+' ft³ · '+r.annualKwh+' kWh · '+r.id,r.id)));
-  $(k).disabled=!chosen;
-  if(chosen)$(k).value=chosen.id;
-  $('n'+k).textContent=list.length.toLocaleString('en-CA')+' candidate records'+(shown.length<list.length?' · showing '+shown.length+'. Narrow the search for more.':'');
+const $ = (id) => document.getElementById(id);
+function el(tag, text, cls) {
+  const n = document.createElement(tag);
+  if (text !== undefined) n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
 }
-function cabinet(r,i,max){
-  const color=i?'#8ee2c9':'#ffc667',x=i?375:125;
-  const g=svg($('cabinets'),'g',{transform:'translate('+x+' 225) scale('+Math.cbrt(litres(r)/max)+')'});
-  const rect=(x,y,width,height,fill,rx=5)=>svg(g,'rect',{x,y,width,height,fill,rx});
-  rect(-68,-180,136,180,color,10);rect(-60,-172,120,164,'#dceff1');
-  for(let j=0;j<3;j++)rect(-60,-133+j*43,120,4,'#86aaba');
-  if(/Side-by-Side/i.test(r.type))rect(-9,-176,7,174,'#102f40');
-  else if(/Freezer/i.test(r.type)&&!/freezerless/i.test(r.type))rect(-66,r.type.startsWith('Bottom')?-50:-135,132,7,'#102f40');
-  rect(41,-116,6,53,'#102f40');
-  for(const [y,t] of [[28,(i?'B':'A')+' · '+Math.round(litres(r))+' L'],[263,r.annualKwh+' kWh/yr']])
-    svg($('cabinets'),'text',{x,y,fill:color,'font-size':23,'text-anchor':'middle','font-weight':700},t);
-  svg($('cabinets'),'text',{x,y:290,fill:'white','text-anchor':'middle','font-size':20},money(r.annualKwh*Number($('rate').value)/100)+'/yr');
+function link(title, href) {
+  const a = el('a', title);
+  a.href = href;
+  return a;
 }
-function draw(){
-  const a=selected('a'),b=selected('b'),valid=['rate','years','extra'].every(k=>$(k).value!==''&&$(k).checkValidity());
-  $('results').hidden=!a||!b;
-  $('missing').textContent=!a?'No model A found. Try a shorter model prefix.':!b?'No model B matches. Clear its search or turn off the similar-size filter.':'';
-  if(!a||!b)return;
-  $('timeline').hidden=$('share').hidden=$('cabinets').parentElement.hidden=!valid;
-  if(!valid){$('verdict').textContent='Check all three numbers. Use whole years from 1 to 40.';return;}
-  const rate=+$('rate').value,years=+$('years').value,extra=+$('extra').value;
-  current=costs(a.annualKwh,b.annualKwh,rate,years,extra);
-  $('cabinets').replaceChildren();$('models').replaceChildren();
-  [a,b].forEach((r,i)=>{
-    cabinet(r,i,Math.max(litres(a),litres(b)));
-    const card=el('div');card.append(el('h3',(i?'B':'A')+' · '+name(r)),el('p',r.type+' · '+r.capacityFt3+' ft³'),
-      el('p',r.certified?'Certified '+r.certified+' (US date)':'Certification date unavailable'),
-      link('ENERGY STAR #'+r.id+' ↗','https://www.energystar.gov/productfinder/product/certified-residential-refrigerators/details/'+r.id),el('br'),
-      link('Use '+(i?'B':'A')+' in Tariff Bench →','/tariffbench/#appliance='+r.id));
+function svg(parent, tag, attrs, text) {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text !== undefined) n.textContent = text;
+  parent.append(n);
+  return n;
+}
+async function read(path) {
+  const r = await fetch(path, {
+    credentials: 'omit',
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!r.ok) throw Error('Unavailable');
+  return r.json();
+}
+import { fold, litres, comparable, matches, costs } from './model.mjs';
+let rows, cfg, current, byId;
+const money = (n) =>
+  n.toLocaleString('en-CA', { style: 'currency', currency: 'CAD' });
+const name = (r) => r.brand + ' ' + r.model;
+const selected = (k) => byId.get($(k).value);
+const summary = (n) =>
+  Math.abs(n) < 0.005
+    ? 'Both cost the same'
+    : (n > 0 ? 'A' : 'B') + ' costs ' + money(Math.abs(n)) + ' less';
+function options(k, wanted) {
+  const q = $('q' + k).value,
+    a = selected('a');
+  const list = rows.filter(
+    (r) =>
+      matches(r, q) &&
+      (k === 'a' ||
+        !$('similar').checked ||
+        (a && r.id !== a.id && comparable(a, r, cfg.tolerance))),
+  );
+  const best = list.find((r) => r.id === q.trim() || fold(r.model) === fold(q));
+  const chosen = list.find((r) => r.id === wanted) || best || list[0];
+  const shown = list.slice(0, 160);
+  if (chosen && !shown.includes(chosen)) shown.unshift(chosen);
+  $(k).replaceChildren(
+    ...shown.map(
+      (r) =>
+        new Option(
+          name(r) +
+            ' · ' +
+            r.capacityFt3 +
+            ' ft³ · ' +
+            r.annualKwh +
+            ' kWh · ' +
+            r.id,
+          r.id,
+        ),
+    ),
+  );
+  $(k).disabled = !chosen;
+  if (chosen) $(k).value = chosen.id;
+  $('n' + k).textContent =
+    list.length.toLocaleString('en-CA') +
+    ' candidate records' +
+    (shown.length < list.length
+      ? ' · showing ' + shown.length + '. Narrow the search for more.'
+      : '');
+}
+function cabinet(r, i, max) {
+  const color = i ? '#8ee2c9' : '#ffc667',
+    x = i ? 375 : 125;
+  const g = svg($('cabinets'), 'g', {
+    transform:
+      'translate(' + x + ' 225) scale(' + Math.cbrt(litres(r) / max) + ')',
+  });
+  const rect = (x, y, width, height, fill, rx = 5) =>
+    svg(g, 'rect', { x, y, width, height, fill, rx });
+  rect(-68, -180, 136, 180, color, 10);
+  rect(-60, -172, 120, 164, '#dceff1');
+  for (let j = 0; j < 3; j++) rect(-60, -133 + j * 43, 120, 4, '#86aaba');
+  if (/Side-by-Side/i.test(r.type)) rect(-9, -176, 7, 174, '#102f40');
+  else if (/Freezer/i.test(r.type) && !/freezerless/i.test(r.type))
+    rect(-66, r.type.startsWith('Bottom') ? -50 : -135, 132, 7, '#102f40');
+  rect(41, -116, 6, 53, '#102f40');
+  for (const [y, t] of [
+    [28, (i ? 'B' : 'A') + ' · ' + Math.round(litres(r)) + ' L'],
+    [263, r.annualKwh + ' kWh/yr'],
+  ])
+    svg(
+      $('cabinets'),
+      'text',
+      {
+        x,
+        y,
+        fill: color,
+        'font-size': 23,
+        'text-anchor': 'middle',
+        'font-weight': 700,
+      },
+      t,
+    );
+  svg(
+    $('cabinets'),
+    'text',
+    { x, y: 290, fill: 'white', 'text-anchor': 'middle', 'font-size': 20 },
+    money((r.annualKwh * Number($('rate').value)) / 100) + '/yr',
+  );
+}
+function draw() {
+  const a = selected('a'),
+    b = selected('b'),
+    valid = ['rate', 'years', 'extra'].every(
+      (k) => $(k).value !== '' && $(k).checkValidity(),
+    );
+  $('results').hidden = !a || !b;
+  $('missing').textContent = !a
+    ? 'No model A found. Try a shorter model prefix.'
+    : !b
+      ? 'No model B matches. Clear its search or turn off the similar-size filter.'
+      : '';
+  if (!a || !b) return;
+  $('timeline').hidden =
+    $('share').hidden =
+    $('cabinets').parentElement.hidden =
+      !valid;
+  if (!valid) {
+    $('verdict').textContent =
+      'Check all three numbers. Use whole years from 1 to 40.';
+    return;
+  }
+  const rate = +$('rate').value,
+    years = +$('years').value,
+    extra = +$('extra').value;
+  current = costs(a.annualKwh, b.annualKwh, rate, years, extra);
+  $('cabinets').replaceChildren();
+  $('models').replaceChildren();
+  [a, b].forEach((r, i) => {
+    cabinet(r, i, Math.max(litres(a), litres(b)));
+    const card = el('div');
+    card.append(
+      el('h3', (i ? 'B' : 'A') + ' · ' + name(r)),
+      el('p', r.type + ' · ' + r.capacityFt3 + ' ft³'),
+      el(
+        'p',
+        r.certified
+          ? 'Certified ' + r.certified + ' (US date)'
+          : 'Certification date unavailable',
+      ),
+      link(
+        'ENERGY STAR #' + r.id + ' ↗',
+        'https://www.energystar.gov/productfinder/product/certified-residential-refrigerators/details/' +
+          r.id,
+      ),
+      el('br'),
+      link(
+        'Use ' + (i ? 'B' : 'A') + ' in Tariff Bench →',
+        '/tariffbench/#appliance=' + r.id,
+      ),
+    );
     $('models').append(card);
   });
-  const {annual,cross,series}=current;
-  $('verdict').replaceChildren(el('h3',summary(series.at(-1))+' over '+years+' years'),
-    el('p',summary(annual)+' per year in electricity.'),
-    el('p',cross>0?'The totals meet after '+cross.toFixed(2)+' years at this rate.'+(cross>years?' That is beyond your comparison.':''):
-      extra===0?'Both start at the same purchase price.':'There is no future crossover at this rate.'));
-  if(!comparable(a,b,cfg.tolerance))$('verdict').append(el('p','Different type or capacity. Check what fits before comparing costs.','warn'));
-  $('share').href='#'+new URLSearchParams({a:a.id,b:b.id,rate,years,extra,similar:+$('similar').checked});
-  $('cursor').max=years;$('cursor').value=years;plot();
+  const { annual, cross, series } = current;
+  $('verdict').replaceChildren(
+    el('h3', summary(series.at(-1)) + ' over ' + years + ' years'),
+    el('p', summary(annual) + ' per year in electricity.'),
+    el(
+      'p',
+      cross > 0
+        ? 'The totals meet after ' +
+            cross.toFixed(2) +
+            ' years at this rate.' +
+            (cross > years ? ' That is beyond your comparison.' : '')
+        : extra === 0
+          ? 'Both start at the same purchase price.'
+          : 'There is no future crossover at this rate.',
+    ),
+  );
+  if (!comparable(a, b, cfg.tolerance))
+    $('verdict').append(
+      el(
+        'p',
+        'Different type or capacity. Check what fits before comparing costs.',
+        'warn',
+      ),
+    );
+  $('share').href =
+    '#' +
+    new URLSearchParams({
+      a: a.id,
+      b: b.id,
+      rate,
+      years,
+      extra,
+      similar: +$('similar').checked,
+    });
+  $('cursor').max = years;
+  $('cursor').value = years;
+  plot();
 }
-function plot(){
-  const p=$('plot'),s=current.series,i=+$('cursor').value;
-  const lo=Math.min(0,...s),hi=Math.max(0,...s),x=j=>52+500*j/(s.length-1),y=n=>hi===lo?100:171-130*(n-lo)/(hi-lo);
+function plot() {
+  const p = $('plot'),
+    s = current.series,
+    i = +$('cursor').value;
+  const lo = Math.min(0, ...s),
+    hi = Math.max(0, ...s),
+    x = (j) => 52 + (500 * j) / (s.length - 1),
+    y = (n) => (hi === lo ? 100 : 171 - (130 * (n - lo)) / (hi - lo));
   p.replaceChildren();
-  svg(p,'line',{x1:42,x2:564,y1:y(0),y2:y(0),stroke:'#42586a','stroke-dasharray':'6 4'});
-  svg(p,'text',{x:4,y:y(0)+6,'font-size':22},'$0');
-  svg(p,'line',{x1:x(0),y1:y(s[0]),x2:x(s.length-1),y2:y(s.at(-1)),stroke:'#076756','stroke-width':4});
-  s.forEach((n,j)=>svg(p,'circle',{cx:x(j),cy:y(n),r:j===i?9:4,fill:j===i?'#ba4612':'#076756'}));
-  svg(p,'text',{x:52,y:206,'font-size':19},'Purchase');
-  svg(p,'text',{x:552,y:206,'font-size':19,'text-anchor':'end'},'Year '+(s.length-1));
-  svg(p,'text',{x:Math.max(100,Math.min(500,x(i))),y:y(s[i])-15,'font-size':23,'text-anchor':'middle'},money(s[i]));
-  $('yearText').textContent=i;$('reading').textContent='Year '+i+' · '+summary(s[i])+' including the initial price difference.';
+  svg(p, 'line', {
+    x1: 42,
+    x2: 564,
+    y1: y(0),
+    y2: y(0),
+    stroke: '#42586a',
+    'stroke-dasharray': '6 4',
+  });
+  svg(p, 'text', { x: 4, y: y(0) + 6, 'font-size': 22 }, '$0');
+  svg(p, 'line', {
+    x1: x(0),
+    y1: y(s[0]),
+    x2: x(s.length - 1),
+    y2: y(s.at(-1)),
+    stroke: '#076756',
+    'stroke-width': 4,
+  });
+  s.forEach((n, j) =>
+    svg(p, 'circle', {
+      cx: x(j),
+      cy: y(n),
+      r: j === i ? 9 : 4,
+      fill: j === i ? '#ba4612' : '#076756',
+    }),
+  );
+  svg(p, 'text', { x: 52, y: 206, 'font-size': 19 }, 'Purchase');
+  svg(
+    p,
+    'text',
+    { x: 552, y: 206, 'font-size': 19, 'text-anchor': 'end' },
+    'Year ' + (s.length - 1),
+  );
+  svg(
+    p,
+    'text',
+    {
+      x: Math.max(100, Math.min(500, x(i))),
+      y: y(s[i]) - 15,
+      'font-size': 23,
+      'text-anchor': 'middle',
+    },
+    money(s[i]),
+  );
+  $('yearText').textContent = i;
+  $('reading').textContent =
+    'Year ' +
+    i +
+    ' · ' +
+    summary(s[i]) +
+    ' including the initial price difference.';
 }
-function reset(){
-  const q=new URLSearchParams(location.hash.slice(1));
-  $('qa').value=$('qb').value='';
-  const a=q.get('a')||cfg.a,b=q.get('b')||cfg.b;
-  $('similar').checked=q.get('similar')!=='0'&&byId.has(a)&&byId.has(b)&&comparable(byId.get(a),byId.get(b),cfg.tolerance);
-  for(const k of ['rate','years','extra'])$(k).value=q.get(k)??cfg[k];
-  options('a',a);options('b',b);draw();
-  if((q.has('a')&&!byId.has(a))||(q.has('b')&&!byId.has(b))){
-    $('results').hidden=true;$('missing').textContent='A linked record is unavailable in this edition. Choose two models or restore the example.';
+function reset() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  $('qa').value = $('qb').value = '';
+  const a = q.get('a') || cfg.a,
+    b = q.get('b') || cfg.b;
+  $('similar').checked =
+    q.get('similar') !== '0' &&
+    byId.has(a) &&
+    byId.has(b) &&
+    comparable(byId.get(a), byId.get(b), cfg.tolerance);
+  for (const k of ['rate', 'years', 'extra']) $(k).value = q.get(k) ?? cfg[k];
+  options('a', a);
+  options('b', b);
+  draw();
+  if ((q.has('a') && !byId.has(a)) || (q.has('b') && !byId.has(b))) {
+    $('results').hidden = true;
+    $('missing').textContent =
+      'A linked record is unavailable in this edition. Choose two models or restore the example.';
   }
 }
-async function start(){
-  cfg=await read('./settings.json');let data,sample=false;
-  try{data=await read('/tariffbench/data/appliances.json');if(!data.records?.length)throw Error();}
-  catch{data=await read('./sample.json');sample=true;}
-  rows=data.records.filter(r=>/^\d+$/.test(r.id)&&litres(r)>0&&Number.isFinite(r.annualKwh)&&r.annualKwh>0);
-  byId=new Map(rows.map(r=>[r.id,r]));
-  $('edition').textContent=(sample?'Full catalogue unavailable. Saved sample · ':'Canadian-market ENERGY STAR · ')+rows.length.toLocaleString('en-CA')+' records with capacity and energy ratings · captured '+data.capturedAt.slice(0,10);
-  $('work').hidden=false;reset();
-  $('qa').oninput=()=>{options('a');options('b', $('b').value);draw();};
-  $('qb').oninput=()=>{options('b');draw();};
-  $('a').onchange=$('similar').onchange=()=>{options('b',$('b').value);draw();};
-  $('b').onchange=draw;
-  for(const k of ['rate','years','extra'])$(k).oninput=draw;
-  $('cursor').oninput=plot;
-  $('plot').onpointermove=$('plot').onpointerdown=e=>{
-    const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform($('plot').getScreenCTM().inverse());
-    $('cursor').value=Math.round((pt.x-52)/500*(current.series.length-1));plot();
+async function start() {
+  cfg = await read('./settings.json');
+  let data,
+    sample = false;
+  try {
+    data = await read('/tariffbench/data/appliances.json');
+    if (!data.records?.length) throw Error();
+  } catch {
+    data = await read('./sample.json');
+    sample = true;
+  }
+  rows = data.records.filter(
+    (r) =>
+      /^\d+$/.test(r.id) &&
+      litres(r) > 0 &&
+      Number.isFinite(r.annualKwh) &&
+      r.annualKwh > 0,
+  );
+  byId = new Map(rows.map((r) => [r.id, r]));
+  $('edition').textContent =
+    (sample
+      ? 'Full catalogue unavailable. Saved sample · '
+      : 'Canadian-market ENERGY STAR · ') +
+    rows.length.toLocaleString('en-CA') +
+    ' records with capacity and energy ratings · captured ' +
+    data.capturedAt.slice(0, 10);
+  $('work').hidden = false;
+  reset();
+  $('qa').oninput = () => {
+    options('a');
+    options('b', $('b').value);
+    draw();
   };
-  window.addEventListener('hashchange',reset);
-  $('reset').onclick=()=>{history.replaceState(null,'',location.pathname);reset();};
+  $('qb').oninput = () => {
+    options('b');
+    draw();
+  };
+  $('a').onchange = $('similar').onchange = () => {
+    options('b', $('b').value);
+    draw();
+  };
+  $('b').onchange = draw;
+  for (const k of ['rate', 'years', 'extra']) $(k).oninput = draw;
+  $('cursor').oninput = plot;
+  $('plot').onpointermove = $('plot').onpointerdown = (e) => {
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+      $('plot').getScreenCTM().inverse(),
+    );
+    $('cursor').value = Math.round(
+      ((pt.x - 52) / 500) * (current.series.length - 1),
+    );
+    plot();
+  };
+  window.addEventListener('hashchange', reset);
+  $('reset').onclick = () => {
+    history.replaceState(null, '', location.pathname);
+    reset();
+  };
 }
-start().catch(()=>{$('edition').textContent='The model list could not load. Retry or open the source below.';});
+start().catch(() => {
+  $('edition').textContent =
+    'The model list could not load. Retry or open the source below.';
+});
