@@ -1,5 +1,5 @@
 """Check the built site at a project path, with external requests intercepted."""
-import json, threading, tempfile, shutil
+import os, json, threading, tempfile, shutil
 from functools import partial
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as tmp:
     base=f'http://127.0.0.1:{server.server_port}/{slug}/'
     (root/'browser-checks').mkdir(exist_ok=True)
     with sync_playwright() as pw:
-        browser=pw.chromium.launch()
+        browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
         for width in (1280,320):
             page=browser.new_page(viewport=dict(width=width,height=900))
             errors=[]
@@ -40,6 +40,15 @@ with tempfile.TemporaryDirectory() as tmp:
             assert page.is_hidden('#timeline')
             page.click('#reset')
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.goto(base+'?region=ns#compare=2359704')
+            page.wait_for_selector('#origin-note')
+            assert page.input_value('#a')=='2359704' and page.input_value('#extra')=='0'
+            assert page.get_attribute('#bill-pair','href')=='/tariffbench/?region=ns#first=2359704&second='+page.input_value('#b')
+            page.goto(base+'?region=mb#compare=2359704&compare=4005825')
+            page.wait_for_selector('#missing')
+            assert page.is_hidden('#results') and not page.get_attribute('#bill-pair','href')
+            page.click('#reset')
+            page.wait_for_selector('#verdict h3')
             assert not errors,errors
             page.screenshot(path=root/'browser-checks'/f'{width}.png',full_page=True)
             page.close()

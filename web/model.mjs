@@ -55,3 +55,18 @@ export function costs(a, b, cents, years, extra) {
     series: Array.from({ length: years + 1 }, (_, i) => extra + i * annual),
   };
 }
+
+// Minimize capacity difference, then choose the lower rated use and a
+// stable product number as tie-breakers. Never swap in an unrelated type.
+export function nearest(rows, a, tolerance) {
+  if (!a) return null;
+  const distance = (r) => Math.abs(litres(r)-litres(a));
+  return rows.filter((r)=>r.id!==a.id && comparable(a,r,tolerance))
+    .sort((x,y)=>distance(x)-distance(y) || x.annualKwh-y.annualKwh || x.id.localeCompare(y.id))[0] || null;
+}
+
+export function tariffLink(a,b,region) {
+  if (!a || !b || a.id===b.id || ![a.id,b.id].every(id=>/^\d{1,15}$/.test(id))
+      || !['bc','mb','sk','ns'].includes(region))return null;
+  return '/tariffbench/?region='+region+'#first='+a.id+'&second='+b.id;
+}

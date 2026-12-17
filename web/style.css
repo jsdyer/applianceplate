@@ -226,3 +226,7 @@ output {
   max-width: 50rem;
   accent-color: var(--accent);
 }
+#origin-note{padding:.9rem 1rem;background:#ebf4ef;color:#164739;border-left:4px solid #286951;overflow-wrap:anywhere}
+#tariffs select{max-width:100%;width:100%;min-width:0}
+#tariffs a{font-weight:700}
+#tariffs [hidden],#origin-note[hidden]{display:none}

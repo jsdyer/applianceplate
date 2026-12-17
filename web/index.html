@@ -21,6 +21,7 @@
     <p id="edition" role="status">Opening the Canadian-market model list…</p>
     <noscript>Enable JavaScript to compare labels. The ENERGY STAR dataset is linked below.</noscript>
     <div id="work" hidden>
+    <p id="origin-note" role="status" hidden></p>
     <section class="panel"><h2>Find the model on the label</h2>
     <p>Keep the suffix. A star or # in a listed model can stand for a variant. Check the exact product record before treating it as a match.</p>
     <div class="pair"><div><label>Find appliance A<input type="search" id="qa" placeholder="Brand, model or record number"></label><label>Model A<select id="a"></select></label><small id="na"></small></div>
@@ -37,6 +38,16 @@
     <label>Purchase price of B minus A (CAD)<input type="number" id="extra" min="-100000" max="100000" step="0.01" value="100"></label>
     <p class="note">Enter a negative amount if B costs less up front. Both appliances are assumed to last the full period.</p>
     <div id="verdict" aria-live="polite"></div><a id="share">Link to this comparison</a></section></div>
+    <section class="panel" id="tariffs">
+    <h2>How much would each add to your bill?</h2>
+    <p>Compare the two models separately using your utility’s tariff. Tariff Bench can account for tier changes and time-of-day prices in BC.</p>
+    <label>Electricity provider<select id="area">
+    <option value="bc">British Columbia · BC Hydro</option><option value="mb">Manitoba · Manitoba Hydro</option>
+    <option value="sk">Saskatchewan · SaskPower</option><option value="ns">Nova Scotia · Nova Scotia Power</option>
+    </select></label>
+    <p><a id="bill-pair" referrerpolicy="no-referrer" hidden>Compare both in Tariff Bench →</a></p>
+    <p id="bill-note" class="note"></p>
+    </section>
     <section class="panel" id="timeline"><h2>When does the choice pay off?</h2>
     <p>Each point shows B’s cumulative cost minus A’s. Above zero, A costs less. Below zero, B costs less. Select a year to read the difference.</p>
     <svg id="plot" viewBox="0 0 600 215" role="img" aria-label="Cumulative difference in Canadian dollars"></svg>

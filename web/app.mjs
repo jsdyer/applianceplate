@@ -25,7 +25,7 @@ async function read(path) {
   if (!r.ok) throw Error('Unavailable');
   return r.json();
 }
-import { fold, litres, comparable, matches, costs } from './model.mjs';
+import { fold, litres, comparable, matches, costs, nearest, tariffLink } from './model.mjs';
 let rows, cfg, current, byId;
 const money = (n) =>
   n.toLocaleString('en-CA', { style: 'currency', currency: 'CAD' });
@@ -113,6 +113,19 @@ function cabinet(r, i, max) {
     money((r.annualKwh * Number($('rate').value)) / 100) + '/yr',
   );
 }
+function tariffLinks() {
+  const a=selected('a'), b=selected('b'), region=$('area').value;
+  const href=tariffLink(a,b,region);
+  const pair=$('bill-pair');
+  pair.hidden=!href;
+  if(href) pair.href=href;
+  else pair.removeAttribute('href');
+  $('bill-note').textContent=href?'Only the provider region and two public model IDs travel. Your prices stay here.':'Select two different models for a bill comparison.';
+  for(const [index,link] of $('models').querySelectorAll('a[data-tariff]').entries()){
+    const row=index?b:a;
+    if(row)link.href='/tariffbench/?region='+region+'#appliance='+row.id;
+  }
+}
 function draw() {
   const a = selected('a'),
     b = selected('b'),
@@ -120,6 +133,10 @@ function draw() {
       (k) => $(k).value !== '' && $(k).checkValidity(),
     );
   $('results').hidden = !a || !b;
+  $('origin-note').hidden=true;
+  $('tariffs').hidden=!valid;
+  $('bill-pair').removeAttribute('href');
+  $('bill-pair').hidden=true;
   $('missing').textContent = !a
     ? 'No model A found. Try a shorter model prefix.'
     : !b
@@ -164,8 +181,11 @@ function draw() {
         '/tariffbench/#appliance=' + r.id,
       ),
     );
+    card.lastElementChild.dataset.tariff='single';
+    card.lastElementChild.referrerPolicy='no-referrer';
     $('models').append(card);
   });
+  tariffLinks();
   const { annual, cross, series } = current;
   $('verdict').replaceChildren(
     el('h3', summary(series.at(-1)) + ' over ' + years + ' years'),
@@ -267,22 +287,44 @@ function plot() {
 function reset() {
   const q = new URLSearchParams(location.hash.slice(1));
   $('qa').value = $('qb').value = '';
-  const a = q.get('a') || cfg.a,
-    b = q.get('b') || cfg.b;
+  const requested=q.has('compare');
+  const a = requested?q.get('compare'):(q.get('a') || cfg.a);
+  const next=requested?nearest(rows,byId.get(a),cfg.tolerance):null;
+  const b = requested?next?.id:q.get('b') || cfg.b;
   $('similar').checked =
-    q.get('similar') !== '0' &&
+    (requested || q.get('similar') !== '0') &&
     byId.has(a) &&
-    byId.has(b) &&
-    comparable(byId.get(a), byId.get(b), cfg.tolerance);
-  for (const k of ['rate', 'years', 'extra']) $(k).value = q.get(k) ?? cfg[k];
+    (requested || (byId.has(b) && comparable(byId.get(a), byId.get(b), cfg.tolerance)));
+  for (const k of ['rate', 'years', 'extra']) $(k).value = requested ? (k==='extra'?0:cfg[k]) : q.get(k) ?? cfg[k];
+  const [region,...extraRegions]=new URLSearchParams(location.search).getAll('region');
+  const returned=region && q.has('a') && q.has('b') && !q.has('extra');
+  if(returned)$('extra').value=0;
+  const invalidRegion=extraRegions.length || (region!==undefined && !['bc','mb','sk','ns'].includes(region));
+  if(region && !invalidRegion)$('area').value=region;
   options('a', a);
   options('b', b);
-  draw();
-  if ((q.has('a') && !byId.has(a)) || (q.has('b') && !byId.has(b))) {
-    $('results').hidden = true;
-    $('missing').textContent =
-      'A linked record is unavailable in this edition. Choose two models or restore the example.';
+  const invalidIds=requested ? q.getAll('compare').length!==1 || q.has('a') || q.has('b') || !byId.has(a)
+    : ['a','b'].some(k=>q.has(k) && (q.getAll(k).length!==1 || !byId.has(q.get(k))));
+  if(invalidRegion || invalidIds){
+    $('a').selectedIndex=$('b').selectedIndex=-1;
+    $('models').replaceChildren();
+    draw();
+    $('missing').textContent=invalidRegion?'Unknown or duplicated provider. Restore the example and select your provider.':
+      'A linked model is ambiguous or unavailable in this catalogue. Choose a model or restore the example.';
+    return;
   }
+  draw();
+  if(returned){
+    $('origin-note').hidden=false;
+    $('origin-note').textContent='Both labels are selected. Prices are editable examples, starting with equal purchase prices. Use Back to recover earlier inputs.';
+  }
+  if(requested) {
+    $('origin-note').hidden=false;
+    $('origin-note').textContent='Model A came from Tariff Bench · '+name(byId.get(a))+' (#'+a+'). '+
+      (next?'B is the closest listed capacity with the same layout within 10%. Ties favour lower rated energy use. Prices below are editable examples, with equal purchase prices to start.':
+        'No other model fits the size and layout filter. Turn it off to choose a different model.');
+  }
+
 }
 async function start() {
   cfg = await read('./settings.json');
@@ -303,6 +345,7 @@ async function start() {
       r.annualKwh > 0,
   );
   byId = new Map(rows.map((r) => [r.id, r]));
+  if(byId.size!==rows.length)throw Error('Duplicate model IDs in this edition');
   $('edition').textContent =
     (sample
       ? 'Full catalogue unavailable. Saved sample · '
@@ -312,6 +355,7 @@ async function start() {
     data.capturedAt.slice(0, 10);
   $('work').hidden = false;
   reset();
+  $('area').onchange=tariffLinks;
   $('qa').oninput = () => {
     options('a');
     options('b', $('b').value);
