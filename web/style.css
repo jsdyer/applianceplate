@@ -229,4 +229,14 @@ output {
 #origin-note{padding:.9rem 1rem;background:#ebf4ef;color:#164739;border-left:4px solid #286951;overflow-wrap:anywhere}
 #tariffs select{max-width:100%;width:100%;min-width:0}
 #tariffs a{font-weight:700}
+#repair{border-left:5px solid var(--accent);background:#edf7f1}
+#repair a{font-weight:700}
+#repair p:last-child{margin-bottom:0}
+.quick{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;background:var(--ink);color:white;border-radius:.6rem;padding:.9rem}
+.quick button{background:var(--mint);color:var(--ink);border:0}
+.quick button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#annual-summary{flex:1 1 16rem;font-weight:650}
+#prices,#repair{scroll-margin-top:.8rem}
+@media(max-width:34rem){.quick button{font-size:.88rem;flex:auto;padding:.6rem .42rem}}
+@media print{.quick,#swap,#reset{display:none}}
 #tariffs [hidden],#origin-note[hidden]{display:none}

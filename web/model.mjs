@@ -70,3 +70,14 @@ export function tariffLink(a,b,region) {
       || !['bc','mb','sk','ns'].includes(region))return null;
   return '/tariffbench/?region='+region+'#first='+a.id+'&second='+b.id;
 }
+
+// Deliberately whitelist the two public rating fields. A fragment stays out
+// of the HTTP request and includes no price, region or search text.
+export function repairLink(a,b) {
+  if (![a,b].every(r=>r && typeof r.id==='string' && /^[1-9]\d{0,11}$/.test(r.id)
+      && Number.isFinite(r.annualKwh) && r.annualKwh>0 && r.annualKwh<=1e6
+      && /^\d+(?:\.\d{1,3})?$/.test(String(r.annualKwh))) || a.id===b.id) return null;
+  return '/repairreceipt/#'+new URLSearchParams({
+    a:a.id, b:b.id, oldKwh:a.annualKwh, newKwh:b.annualKwh
+  });
+}

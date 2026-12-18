@@ -24,8 +24,23 @@ with tempfile.TemporaryDirectory() as tmp:
             page.goto(base)
             page.wait_for_selector('#verdict h3')
             assert '111.50' in page.inner_text('#verdict')
+            handoff='/repairreceipt/#a=2359704&b=4005825&oldKwh=439&newKwh=298'
+            assert page.get_attribute('#repair-pair','href')==handoff
+            assert '141 kWh less' in page.inner_text('#repair-rating')
+            assert '$21.15 saved' in page.inner_text('#repair-rating')
+            assert page.get_attribute('#repair-pair','referrerpolicy')=='no-referrer'
+            page.click('#repair-jump')
+            assert page.locator('#repair').bounding_box()['y']<60 and page.url==base
+            page.click('#swap')
+            assert page.input_value('#extra')=='-100'
+            assert 'A costs' in page.inner_text('#verdict')
+            assert 'oldKwh=298&newKwh=439' in page.get_attribute('#repair-pair','href')
+            page.click('#swap')
+            assert page.input_value('#extra')=='100'
+            assert page.get_attribute('#repair-pair','href')==handoff
             assert 'appliance=4005825' in page.locator('#models a').last.get_attribute('href')
             page.fill('#extra','300')
+            assert page.get_attribute('#repair-pair','href')==handoff
             assert 'A costs' in page.inner_text('#verdict')
             page.goto(page.locator('#share').evaluate('a=>a.href'))
             page.reload()
@@ -33,12 +48,26 @@ with tempfile.TemporaryDirectory() as tmp:
             assert page.input_value('#extra')=='300'
             page.fill('#qa','no-such-fridge')
             assert page.is_hidden('#results')
+            assert not page.get_attribute('#repair-pair','href')
             page.click('#reset')
             page.fill('#qb','LB12C2000Z')
             assert page.input_value('#b')=='4005825'
             page.fill('#years','0')
             assert page.is_hidden('#timeline')
+            assert page.is_hidden('#quick') and page.is_disabled('#swap')
+            assert page.is_hidden('#repair') and not page.get_attribute('#repair-pair','href')
             page.click('#reset')
+            page.goto(base+'#a=4005825&b=4005825')
+            page.wait_for_function("document.getElementById('a').value==='4005825'")
+            assert page.input_value('#b')=='4005825'
+            assert page.is_hidden('#repair') and not page.get_attribute('#repair-pair','href')
+            page.goto(base+'#a=4005825&b=2359704&rate=20&years=4&extra=-11')
+            page.wait_for_selector('#repair')
+            assert page.get_attribute('#repair-pair','href')=='/repairreceipt/#a=4005825&b=2359704&oldKwh=298&newKwh=439'
+            assert '$28.20 extra' in page.inner_text('#repair-rating')
+            saved=page.url
+            page.click('button[data-go="prices"]')
+            assert page.url==saved and page.input_value('#extra')=='-11'
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             page.goto(base+'?region=ns#compare=2359704')
             page.wait_for_selector('#origin-note')
@@ -50,6 +79,15 @@ with tempfile.TemporaryDirectory() as tmp:
             page.click('#reset')
             page.wait_for_selector('#verdict h3')
             assert not errors,errors
+            page.route('**/settings.json',lambda r:r.fulfill(json={"a":"2359704","b":"4518603","tolerance":.15,"rate":12,"years":8,"extra":0}))
+            page.reload()
+            page.wait_for_selector('#repair-pair')
+            assert page.input_value('#b')=='4518603'
+            assert page.inner_text('#tolerance')=='15%'
+            assert 'newKwh=285' in page.get_attribute('#repair-pair','href')
+            page.unroute('**/settings.json')
+            page.reload()
+            page.wait_for_selector('#repair-pair')
             page.screenshot(path=root/'browser-checks'/f'{width}.png',full_page=True)
             page.close()
         browser.close()

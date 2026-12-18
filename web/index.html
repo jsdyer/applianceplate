@@ -22,22 +22,33 @@
     <noscript>Enable JavaScript to compare labels. The ENERGY STAR dataset is linked below.</noscript>
     <div id="work" hidden>
     <p id="origin-note" role="status" hidden></p>
+    <nav class="quick" aria-label="Jump to comparison" id="quick" hidden>
+      <span id="annual-summary"></span>
+      <button type="button" data-go="prices">Compare costs ↓</button>
+      <button type="button" data-go="repair" id="repair-jump">Repair or replace? ↓</button>
+    </nav>
     <section class="panel"><h2>Find the model on the label</h2>
     <p>Keep the suffix. A star or # in a listed model can stand for a variant. Check the exact product record before treating it as a match.</p>
     <div class="pair"><div><label>Find appliance A<input type="search" id="qa" placeholder="Brand, model or record number"></label><label>Model A<select id="a"></select></label><small id="na"></small></div>
     <div><label>Find appliance B<input type="search" id="qb" placeholder="Leave blank to browse"></label><label>Model B<select id="b"></select></label><small id="nb"></small></div></div>
-    <div class="actions"><label><input type="checkbox" id="similar" checked> Match A’s type and stay within 10% of its volume</label><button id="reset">Restore example</button></div>
+    <div class="actions"><label><input type="checkbox" id="similar" checked> Match A’s type and stay within <span id="tolerance"></span> of its volume</label><button id="swap" title="Exchange the models and reverse the purchase price difference">Swap A and B</button><button id="reset">Restore example</button></div>
     <p id="missing" role="status"></p></section>
     <div id="results">
     <div class="split"><section class="panel dark"><p class="tag">Two labels / one electricity price</p>
     <svg id="cabinets" viewBox="0 0 500 300" role="img" aria-label="Two illustrative cabinets. Their drawn volumes scale with listed capacity."></svg>
     <div class="models" id="models"></div><p class="note">Cabinet size represents capacity. Door drawings illustrate layout and do not show the actual product.</p></section>
-    <section class="panel"><h2>Try your own prices</h2>
+    <section class="panel" id="prices" tabindex="-1"><h2>Try your own prices</h2>
     <label>Electricity (Canadian cents per kWh)<input type="number" id="rate" min="0" max="1000" step="0.01" value="15"></label>
     <label>How many years?<input type="number" id="years" min="1" max="40" value="10"></label>
     <label>Purchase price of B minus A (CAD)<input type="number" id="extra" min="-100000" max="100000" step="0.01" value="100"></label>
     <p class="note">Enter a negative amount if B costs less up front. Both appliances are assumed to last the full period.</p>
     <div id="verdict" aria-live="polite"></div><a id="share">Link to this comparison</a></section></div>
+    <section class="panel" id="repair" tabindex="-1" hidden>
+    <h2>Is it worth fixing A?</h2>
+    <p id="repair-rating"></p>
+    <p><a id="repair-pair" referrerpolicy="no-referrer">Compare repair and replacement in Repair Receipt →</a></p>
+    <p class="note">Only the two public model IDs and energy ratings carry over. Enter your quote, the full replacement price, electricity rate and expected lifetimes there. Check dimensions and installation requirements before choosing a replacement.</p>
+    </section>
     <section class="panel" id="tariffs">
     <h2>How much would each add to your bill?</h2>
     <p>Compare the two models separately using your utility’s tariff. Tariff Bench can account for tier changes and time-of-day prices in BC.</p>

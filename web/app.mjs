@@ -25,8 +25,9 @@ async function read(path) {
   if (!r.ok) throw Error('Unavailable');
   return r.json();
 }
-import { fold, litres, comparable, matches, costs, nearest, tariffLink } from './model.mjs';
+import { fold, litres, comparable, matches, costs, nearest, tariffLink, repairLink } from './model.mjs';
 let rows, cfg, current, byId;
+const percent = n => n.toLocaleString('en-CA', {style:'percent', maximumFractionDigits:4});
 const money = (n) =>
   n.toLocaleString('en-CA', { style: 'currency', currency: 'CAD' });
 const name = (r) => r.brand + ' ' + r.model;
@@ -137,6 +138,11 @@ function draw() {
   $('tariffs').hidden=!valid;
   $('bill-pair').removeAttribute('href');
   $('bill-pair').hidden=true;
+  $('repair').hidden=true;
+  $('quick').hidden=!valid || !a || !b;
+  $('swap').disabled=!valid || !a || !b || a.id===b.id;
+  $('repair-pair').removeAttribute('href');
+  $('share').removeAttribute('href');
   $('missing').textContent = !a
     ? 'No model A found. Try a shorter model prefix.'
     : !b
@@ -186,6 +192,19 @@ function draw() {
     $('models').append(card);
   });
   tariffLinks();
+  $('annual-summary').textContent=summary(current.annual)+' per year in electricity at '+rate+'¢/kWh.';
+  const repair=repairLink(a,b);
+  $('repair-jump').hidden=!repair;
+  if(repair) {
+    $('repair').hidden=false;
+    $('repair-pair').href=repair;
+    const delta=a.annualKwh-b.annualKwh;
+    const change=delta===0 ? 'Both labels have the same annual rating.' :
+      'B uses '+Number(Math.abs(delta).toFixed(3))+' kWh '+(delta>0?'less':'more')+
+      ' per year on the label. At your rate, that is '+money(Math.abs(current.annual))+
+      (delta>0?' saved':' extra')+' per year.';
+    $('repair-rating').textContent='Keep A ('+a.annualKwh+' kWh/year) or replace it with B ('+b.annualKwh+' kWh/year)? '+change;
+  }
   const { annual, cross, series } = current;
   $('verdict').replaceChildren(
     el('h3', summary(series.at(-1)) + ' over ' + years + ' years'),
@@ -294,7 +313,7 @@ function reset() {
   $('similar').checked =
     (requested || q.get('similar') !== '0') &&
     byId.has(a) &&
-    (requested || (byId.has(b) && comparable(byId.get(a), byId.get(b), cfg.tolerance)));
+    (requested || (a!==b && byId.has(b) && comparable(byId.get(a), byId.get(b), cfg.tolerance)));
   for (const k of ['rate', 'years', 'extra']) $(k).value = requested ? (k==='extra'?0:cfg[k]) : q.get(k) ?? cfg[k];
   const [region,...extraRegions]=new URLSearchParams(location.search).getAll('region');
   const returned=region && q.has('a') && q.has('b') && !q.has('extra');
@@ -321,13 +340,14 @@ function reset() {
   if(requested) {
     $('origin-note').hidden=false;
     $('origin-note').textContent='Model A came from Tariff Bench · '+name(byId.get(a))+' (#'+a+'). '+
-      (next?'B is the closest listed capacity with the same layout within 10%. Ties favour lower rated energy use. Prices below are editable examples, with equal purchase prices to start.':
+      (next?'B is the closest listed capacity with the same layout within '+percent(cfg.tolerance)+'. Ties favour lower rated energy use. Prices below are editable examples, with equal purchase prices to start.':
         'No other model fits the size and layout filter. Turn it off to choose a different model.');
   }
 
 }
 async function start() {
   cfg = await read('./settings.json');
+  $('tolerance').textContent=percent(cfg.tolerance);
   let data,
     sample = false;
   try {
@@ -370,6 +390,28 @@ async function start() {
     draw();
   };
   $('b').onchange = draw;
+  $('swap').onclick = () => {
+    const a=selected('a'), b=selected('b');
+    if (!a || !b || $('swap').disabled) return;
+    const qa=$('qa').value;
+    $('qa').value=$('qb').value;
+    $('qb').value=qa;
+    if (!comparable(b,a,cfg.tolerance)) $('similar').checked=false;
+    options('a',b.id);
+    options('b',a.id);
+    $('extra').value=String(-Number($('extra').value));
+    draw();
+    $('origin-note').hidden=false;
+    $('origin-note').textContent='Swapped A and B and reversed the purchase price difference. A is now '+name(b)+'.';
+  };
+  // Section anchors would replace the comparison values in the URL fragment.
+  for (const button of $('quick').querySelectorAll('[data-go]')) {
+    button.onclick=()=>{
+      const panel=$(button.dataset.go);
+      panel.focus({preventScroll:true});
+      panel.scrollIntoView({block:'start'});
+    };
+  }
   for (const k of ['rate', 'years', 'extra']) $(k).oninput = draw;
   $('cursor').oninput = plot;
   $('plot').onpointermove = $('plot').onpointerdown = (e) => {
