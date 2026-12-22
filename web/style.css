@@ -240,3 +240,7 @@ output {
 @media(max-width:34rem){.quick button{font-size:.88rem;flex:auto;padding:.6rem .42rem}}
 @media print{.quick,#swap,#reset{display:none}}
 #tariffs [hidden],#origin-note[hidden]{display:none}
+
+.label-links {margin-top:1.75rem}
+.label-links ul {padding-left:1.15rem;display:grid;gap:.7rem 1.75rem;grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr))}
+.label-links li::marker {color:var(--accent)}

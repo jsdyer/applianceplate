@@ -89,6 +89,23 @@ with tempfile.TemporaryDirectory() as tmp:
             page.reload()
             page.wait_for_selector('#repair-pair')
             page.screenshot(path=root/'browser-checks'/f'{width}.png',full_page=True)
+            for route, id_a, id_b, years, bill in [
+                ('frigidaire-ffht1820v','2380780','2380779','5','$63.00'),
+                ('fisher-paykel-rf210','4740555','4740557','10','$216.00'),
+                ('mini-fridge-4-4','2399464','2336699','4','$61.80'),
+                ('side-by-side-25-6','4570215','2399216','10','$172.50'),
+            ]:
+                page.locator(f'.label-links a[href="./compare/{route}/"]').click()
+                page.wait_for_selector('.open-pair')
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),route
+                assert bill in page.inner_text('#cost')
+                assert page.locator('h1').count() == 1
+                page.locator('.open-pair').click()
+                page.wait_for_selector('#verdict h3')
+                assert page.input_value('#a')==id_a and page.input_value('#b')==id_b
+                assert page.input_value('#years')==years and page.input_value('#extra')=='0'
+                assert page.input_value('#rate')=='15' and bill in page.inner_text('#verdict')
+                assert not errors,errors
             page.close()
         browser.close()
     server.shutdown()

@@ -3,12 +3,32 @@
 [Open Appliance Plate](https://coolcode.ca/applianceplate/)
 
 <!-- coolcode:guide -->
-Search the model printed on the label, then compare a second fridge with a similar volume and freezer layout. Change the electricity price and purchase difference to see when the cheaper model changes. Select your electricity provider to compare the models side by side under the same household bill assumptions in Tariff Bench. If A is your current fridge, send the two label ratings to Repair Receipt and enter a quote there. Swap A and B to reverse their roles and the purchase price difference.
+For a worked example, compare the two Frigidaire FFHT1820V ratings and see how the ice maker changes which record applies. Search the model printed on the label, then compare a second fridge with a similar volume and freezer layout. Change the electricity price and purchase difference to see when the cheaper model changes. Select your electricity provider to compare the models side by side under the same household bill assumptions in Tariff Bench. If A is your current fridge, send the two label ratings to Repair Receipt and enter a quote there. Swap A and B to reverse their roles and the purchase price difference.
 <!-- /coolcode:guide -->
 
 Appliance Plate reads Tariff Bench’s Canadian-market ENERGY STAR refrigeration catalogue and compares published ratings at a price you choose. A small dated sample is available if the catalogue cannot load.
 
-The main dataset is fetched from the same site at /tariffbench/data/appliances.json. Its existing monthly collector owns retrieval. The small fallback in web/sample.json comes from that catalogue and is labelled separately. To update the sample, copy reviewed records including the two defaults in web/settings.json and their original capture metadata. Adjust the defaults and matching tolerance there. Verify both model links. No search or price inputs are stored. The share fragment carries IDs and assumptions only.
+The main dataset is fetched from the same site at /tariffbench/data/appliances.json. Its existing monthly collector owns retrieval. The small fallback in web/sample.json comes from that catalogue and is labelled separately. Use the refresh procedure below to update the sample. Adjust the defaults and matching tolerance in web/settings.json. Verify both model links. No search or price inputs are stored. The share fragment carries IDs and assumptions only.
+
+## Four fridge buying comparisons
+
+- [Frigidaire FFHT1820V](https://coolcode.ca/applianceplate/compare/frigidaire-ffht1820v/) has two certified configurations. Check the ice maker and label kWh to tell the records apart.
+- [4.4 ft³ mini fridges](https://coolcode.ca/applianceplate/compare/mini-fridge-4-4/) compare a freezer compartment with an all-refrigerator model. Height can determine which one fits.
+- [Fisher & Paykel RF210](https://coolcode.ca/applianceplate/compare/fisher-paykel-rf210/) shows why the J in a model code matters for a ten-year comparison.
+- [25.6 ft³ side-by-sides](https://coolcode.ca/applianceplate/compare/side-by-side-25-6/) illustrate a 6.4-inch width difference between models with identical volume.
+
+The static pages count Canadian-market ENERGY STAR IDs with the same type and exact total volume in the dated sample. A model pattern can cover several IDs. Each page links to the two source records, explains fit and feature differences, and opens both labels in the calculator at four example rates. Check local availability and the installation drawing before buying.
+
+### Refresh the reviewed records
+
+Download the [Tariff Bench Canadian catalogue](https://coolcode.ca/tariffbench/data/appliances.json) and the [ENERGY STAR CSV](https://data.energystar.gov/api/v3/views/p5st-her9/export.csv). Run the following with the date you checked them.
+
+```sh
+python3 scripts/refresh_labels.py /tmp/appliances.json /tmp/refrigerators.csv YYYY-MM-DD
+python3 scripts/build.py
+```
+
+The refresh retains existing fallback IDs, checks every rating in the four groups against the publisher and saves the eight comparison records’ additional fields with the CSV checksum. If an ID disappears or the two sources disagree, investigate before replacing any examples. If a comparison record changes, check the copy, calculations and links against the original labels before updating REVIEWED_LABELS in scripts/comparisons.py with the new digest reported by the build.
 
 ## Check and publish
 
