@@ -18,6 +18,6 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "Appliance Plate reads Tariff Bench’s Canadian-market ENERGY STAR refrigeration catalogue and compares published ratings at a price you choose. A small dated sample is available if the catalogue cannot load."
+    "detail": "Appliance Plate reads Tariff Bench\u2019s Canadian-market ENERGY STAR refrigeration catalogue and compares published ratings at a price you choose. A small dated sample is available if the catalogue cannot load. Includes 137 historical Canadian appliance rating ranges from ECCC\u2019s 2016 edition (data-only permission)."
   }
 }

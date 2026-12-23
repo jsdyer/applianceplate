@@ -4,6 +4,7 @@
 
 <!-- coolcode:guide -->
 For a worked example, compare the two Frigidaire FFHT1820V ratings and see how the ice maker changes which record applies. Search the model printed on the label, then compare a second fridge with a similar volume and freezer layout. Change the electricity price and purchase difference to see when the cheaper model changes. Select your electricity provider to compare the models side by side under the same household bill assumptions in Tariff Bench. If A is your current fridge, send the two label ratings to Repair Receipt and enter a quote there. Swap A and B to reverse their roles and the purchase price difference.
+For an older appliance, open the 2016 historical range explorer to compare its label with the published endpoints for the same appliance class.
 <!-- /coolcode:guide -->
 
 Appliance Plate reads Tariff Bench’s Canadian-market ENERGY STAR refrigeration catalogue and compares published ratings at a price you choose. A small dated sample is available if the catalogue cannot load.
@@ -49,3 +50,7 @@ Use **Repair or replace?** to jump to the comparison. The [Repair Receipt exampl
 ## Expand or customize
 
 Set `a` and `b` in `web/settings.json` to distinct public IDs present in both the catalogue and saved sample. For instance, compare 2359704 with 4518603. Set `rate` in cents per kWh, `years` from 1 to 40 and `extra` in dollars for B minus A. A `tolerance` of 0.10 means within 10% of A’s volume. The filter label follows that setting. Keep the original date and ID strings when updating the sample. Run the checks above, including the same-model, swapped-price, fallback and invalid-input cases, before publishing. Test both destinations from the published page.
+
+## 2016 historical energy ratings
+
+The [historical range explorer](https://coolcode.ca/applianceplate/benchmarks/) uses 137 numeric ranges covering 11 appliance categories, including 71 refrigerator classes. ECCC supplied the 2016 numerical data on December 22, 2026, with data-only use permission; the original PDF, name and logo are not reproduced. The JSON preserves class identifiers, lower and upper annual kWh, printed page and unchanged-year notes when marked. It is not a model-level catalogue, legal limit or distribution. The explorer calculates annual cost and compares a manually entered rating only against the class endpoints. No new API or secret is required.
