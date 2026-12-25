@@ -1,3 +1,5 @@
+import {showdown} from './showdown.mjs';
+import {playable} from './showdown-model.mjs';
 const $ = (id) => document.getElementById(id);
 function el(tag, text, cls) {
   const n = document.createElement(tag);
@@ -133,6 +135,7 @@ function draw() {
     valid = ['rate', 'years', 'extra'].every(
       (k) => $(k).value !== '' && $(k).checkValidity(),
     );
+  $('play-pair').hidden=!playable(a,b);
   $('results').hidden = !a || !b;
   $('origin-note').hidden=true;
   $('tariffs').hidden=!valid;
@@ -177,7 +180,7 @@ function draw() {
           : 'Certification date unavailable',
       ),
       link(
-        'ENERGY STAR #' + r.id + ' ↗',
+        'ENERGY STAR #' + r.id + '',
         'https://www.energystar.gov/productfinder/product/certified-residential-refrigerators/details/' +
           r.id,
       ),
@@ -423,10 +426,20 @@ async function start() {
     );
     plot();
   };
-  window.addEventListener('hashchange', reset);
+  const openGame=showdown({byId,cfg,selected,
+    stamp:(sample?'Sample':'Canada')+' · '+data.capturedAt.slice(0,10),
+    compare(ids,rate){
+      const params=new URLSearchParams({a:ids[0],b:ids[1],rate,years:cfg.years,extra:0,similar:0});
+      history.pushState(null,'','#'+params);
+      reset();
+    }
+  });
+  openGame();
+  window.addEventListener('hashchange',()=>{ reset();openGame(); });
   $('reset').onclick = () => {
     history.replaceState(null, '', location.pathname);
     reset();
+    openGame();
   };
 }
 start().catch(() => {

@@ -3,13 +3,18 @@
 [Open Appliance Plate](https://coolcode.ca/applianceplate/)
 
 <!-- coolcode:guide -->
-For a worked example, compare the two Frigidaire FFHT1820V ratings and see how the ice maker changes which record applies. Search the model printed on the label, then compare a second fridge with a similar volume and freezer layout. Change the electricity price and purchase difference to see when the cheaper model changes. Select your electricity provider to compare the models side by side under the same household bill assumptions in Tariff Bench. If A is your current fridge, send the two label ratings to Repair Receipt and enter a quote there. Swap A and B to reverse their roles and the purchase price difference.
-For an older appliance, open the 2016 historical range explorer to compare its label with the published endpoints for the same appliance class.
+Which fridge uses more electricity, a mini fridge or one with 2.68 times the space? Pick a door, see both annual ratings and try your price per kWh. Use Compare costs to carry the pair into the calculator, or find two fridges by model and quiz a friend. Check layout, dimensions and features before buying. The two Frigidaire FFHT1820V records show why the ice maker matters. You can also explore 2016 labels, compare bills in Tariff Bench or try a repair quote in Repair Receipt.
 <!-- /coolcode:guide -->
 
 Appliance Plate reads Tariff Bench’s Canadian-market ENERGY STAR refrigeration catalogue and compares published ratings at a price you choose. A small dated sample is available if the catalogue cannot load.
 
 The main dataset is fetched from the same site at /tariffbench/data/appliances.json. Its existing monthly collector owns retrieval. The small fallback in web/sample.json comes from that catalogue and is labelled separately. Use the refresh procedure below to update the sample. Adjust the defaults and matching tolerance in web/settings.json. Verify both model links. No search or price inputs are stored. The share fragment carries IDs and assumptions only.
+
+## Which fridge uses more electricity?
+
+[Play the first round](https://coolcode.ca/applianceplate/#fridge=2399464,4518603&view=play) or [open the answer](https://coolcode.ca/applianceplate/#fridge=2399464,4518603&view=answer). The 4.4 ft³ Hisense is rated at 329 kWh/year and the 11.8 ft³ LG at 285. That 44 kWh gap costs $6.60 at an illustrative 15¢/kWh. They differ in type and size. The game compares annual ratings alone. Illustration height follows the cube root of capacity, and the bars scale from zero to the higher rating. The drawings do not represent actual dimensions.
+
+The seven rounds use public record IDs in `web/settings.json`. Keep the IDs in order and verify any feature clues against the exact configurations. A catalogue refresh can remove a record. In that case the round is skipped and a shared link offers a fresh question with a warning. Surprise me draws two distinct fridge IDs from the loaded edition. A game link includes the IDs and whether to show the answer. It omits guesses and rates. Compare costs starts the calculator with equal purchase prices and your selected rate.
 
 ## Four fridge buying comparisons
 
